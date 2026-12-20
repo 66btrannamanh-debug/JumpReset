@@ -6,10 +6,7 @@ import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.tag.ItemTags;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
@@ -69,15 +66,19 @@ public class JumpResetClient implements ClientModInitializer {
         if (!player.isOnGround() || player.isTouchingWater() || player.isInLava()
                 || player.isClimbing() || player.hasVehicle()) return;
 
-        // Chỉ phản ứng khi kẻ tấn công gần nhất là người chơi khác
-        LivingEntity attacker = player.getAttacker();
-        if (!(attacker instanceof PlayerEntity) || attacker == player) return;
-
-        // Chỉ nhảy khi đối phương đang cầm kiếm hoặc rìu
-        ItemStack weapon = attacker.getMainHandStack();
-        if (!weapon.isIn(ItemTags.SWORDS) && !weapon.isIn(ItemTags.AXES)) return;
+        // Chỉ nhảy khi có người chơi khác trong thế giới đang tải
+        if (!hasOtherPlayerNearby(client, player)) return;
 
         client.options.jumpKey.setPressed(true);
         holdingJump = true;
+    }
+
+    private static boolean hasOtherPlayerNearby(MinecraftClient client, PlayerEntity me) {
+        if (client.world == null) return false;
+        for (PlayerEntity other : client.world.getPlayers()) {
+            if (other == me || other.isSpectator()) continue;
+            return true;
+        }
+        return false;
     }
 }
